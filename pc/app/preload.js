@@ -1,0 +1,3 @@
+/* Most mezi hrou a oknem; hra sama k počítači přístup nemá. */
+const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('BLACKOUT', { verze: () => ipcRenderer.invoke('verze'), bezi: () => ipcRenderer.send('bezi'), mereni: () => ipcRenderer.invoke('mereni'), uloz: (jmeno, text) => ipcRenderer.invoke('uloz', jmeno, text), ukaz: () => ipcRenderer.send('ukaz'), zjisti: () => ipcRenderer.send('zjisti'), stahnout: () => ipcRenderer.send('stahnout'), stranka: () => ipcRenderer.send('stranka'), hledat: () => ipcRenderer.send('hledat'), soubor: () => ipcRenderer.send('soubor'), restart: () => ipcRenderer.send('restart'), stav: f => ipcRenderer.on('aktualizace', (e, o) => f(o)) });

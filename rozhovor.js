@@ -1,0 +1,124 @@
+/* Rozhovory: kdo stojí naproti, co si o tobě pamatuje, na co se ho dá zeptat podle toho, co se zrovna děje,
+   a na co se zeptá on tebe. Čistá pravidla bez grafiky; panel rozhovoru kreslí game.js. */
+(function (root) {
+'use strict';
+const T = {}; let K, M, MA, MO, IT; const cl = (v, a, b) => Math.max(a, Math.min(b, v)), n0 = v => Math.round(v), has = (S, id) => (S.pk[id] || 0) >= 1, off = S => S.t >= 0 && !S.back, hash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = h * 31 + s.charCodeAt(i) >>> 0; return h; };
+T.attach = a => { M = a.street; MA = a.mama; MO = a.more; IT = M.IT; }; T.bind = k => { K = k; }; const FA = () => root.Rodina;
+T.init = S => { if (!S.tk) S.tk = { p: {}, cur: null, brag: 0, empty: 0, n: 0, back: 0, kept: 0, help: 0 }; };
+const P = (S, k) => S.tk.p[k] || (S.tk.p[k] = { v: 24 + hash(k) % 14, a: {}, dd: -1, n: 0, mum: 0, prom: null }), mind = (S, v) => { S.P.mind = cl(S.P.mind + v, 0, 100); }, trust = (S, v) => { S.trust = cl(S.trust + v, 0, 100); };
+const inRel = (S, k) => S.rel && k in S.rel; T.rel = (S, k) => n0(k === 'mama' ? S.mam.mood : inRel(S, k) ? S.rel[k] : P(S, k).v); const bump = (S, k, d) => { if (inRel(S, k)) K.rel(S, k, d * .6); else P(S, k).v = cl(P(S, k).v + d, 0, 100); }; T.bump = bump;
+/* povaha: 0 vlídná, 1 ironická, 2 ustaraná, 3 stručná */
+const FIXT = { vlasta: 0, martin: 2, hana: 2, kucera: 3, tereza: 0, tuan: 0, radek: 3, fire2: 3, novotna: 0, novotny: 1, zdenav: 1, standa: 1, denis: 3, guestM: 2, guestW: 2, mala: 2, kovarova: 0, sedlakova: 2, jelinek: 1, ines: 0, tiago: 1, 'p6/1': 3, 'p9/0': 0, 'p8/1': 3, 'p2/0': 1, 'p11/0': 2, 'p4/0': 1, 'p3/0': 0, 'p7/0': 0, 'p5/1': 3, 'p1/1': 0, 'p0/0': 3 }, tem = k => k in FIXT ? FIXT[k] : hash(k + 'q') % 4, HOUSE = /^(vlasta|martin|hana|kucera|tereza|novotna|novotny|mala|kovarova|sedlakova|jelinek|ines|tiago|guest[MW]|p6\/1|p9\/0|p8\/1|p2\/0|p11\/0|p4\/0|p3\/0|p7\/0|p5\/1|p1\/1|p0\/0)$/, KID = /^kid|^p10\/0/;
+
+/* ---------- kdo to je ---------- */
+const TIT = [[/^(Vlasta|Paní) Horáková/, 'vlasta'], [/^Martin/, 'martin'], [/Kučera/, 'kucera'], [/^Tereza/, 'tereza'], [/^Paní Zdena/, 'zdenav'], [/Standa/, 'standa'], [/^Denis/, 'denis'], [/^Pan Tuan/, 'tuan'], [/^Kontaktní místo/, 'fire2'], [/^(Marek|Cizí muž)/, 'guest'], [/^Radek/, 'radek'], [/^Máma/, 'mama']];
+const PRO = { zdenav: ['Paní Zdena', 'sousedka od studny'], standa: ['Standa', 'pumpař'], fire2: ['Hasička Petra', 'kontaktní místo'] };
+T.key = (S, id, m) => { const a = id.split(':'); if (a[0] === 'who' || a[0] === 'kid') return a.slice(1).join(':'); if (a[0] === 'walk') { const f = S.folk[+a[1]]; return f && f.who && f.st !== 9 ? f.who : null; } for (const [r, k] of TIT) if (r.test(m.title || '')) return k; return null; };
+
+/* ---------- na co se dá zeptat ----------
+   k: klíč, q: otázka, c: kdy dává smysl, a: odpověď (pole = podle povahy), f: následek, r: znovu každý den, w: důležitost */
+const J = [['p5/0', 'lekar'], ['tereza', 'lekar'], ['p7/1', 'lekar'], ['p6/0', 'ridic'], ['p0/1', 'ridic'], ['radek', 'ridic'], ['p4/1', 'ridic'], ['p8/1', 'hasic'], ['fire2', 'hasic'], ['p8/0', 'elek'], ['novotny', 'stroj'], ['standa', 'ridic']], job = k => (J.find(q => q[0] === k) || [])[1];
+const car = S => S.car && Math.hypot(S.car.x - S.px, S.car.z - S.pz) < 30;
+const TOP = [
+  { k: 'mum', w: 9, q: 'Povědět, že máma je sama na vesnici', c: (S, p) => off(S) && !p.mum && S.mam.at === 'home', a: (S, p, k) => k === 'p5/0' ? '„Bere něco pravidelně? Přineste mi krabičku od léků, ať to nepopleteme. Něco jí najdu.“' : k === 'tereza' ? '„Starší lidé ztrácejí teplo potichu. Když přestane odpovídat celou větou, je zle. Jeďte za ní co nejdřív.“' : job(k) === 'ridic' ? '„Do Lhotky? Na rovince u lesa to klouže, jeďte třetí rychlostí a nebrzděte. A vezměte s sebou lopatu.“' : ['„Tak na co čekáte? Byt počká, máma ne. Jen někomu řekněte, ať vám ho pohlídá.“', '„Moje máma by řekla, že nic nepotřebuje, a pak by zmrzla ze slušnosti. Jeďte tam.“', '„Panebože, sama? A má čím topit? Já bych už byl(a) na cestě.“', '„Dřevo, voda, léky. V tomhle pořadí. A jeďte za světla.“'], f: (S, p, k) => { p.mum = Math.max(1, S.t); mind(S, 4); bump(S, k, 6); S.flags.toldMum = 1; } },
+  { k: 'mumN', w: 7, r: 1, q: 'Povědět, jak se má máma', c: (S, p) => off(S) && p.mum && S.mam.seen && S.t - p.mum > 240, a: S => S.mam.at === 'hosp' ? '„Hlavně že je v nemocnici pod dohledem. Nevyčítejte si to. Příště už budete vědět, koho poprosit.“' : S.mam.at === 'flat' ? '„Vzít ji k sobě, to je nejlepší. Schody jsou zlé, ale samota je horší.“' : MA.need(S) ? '„A co jí chybí? Jestli dřevo, vezměte ho rovnou do auta. Prázdným kufrem se jezdit nevyplatí.“' : ['„To jsem rád(a). Hned se mi líp dýchá, i když ji neznám.“', '„Slepice a kamna? Má se líp než my v šestém patře.“', '„Uf. Zajeďte tam ale zase brzy, mráz nečeká.“', '„Dobře. Tak ať jí to vydrží.“'], f: (S, p, k) => { mind(S, 3); bump(S, k, 3); } },
+  { k: 'byt', w: 8, r: 1, q: 'Zmínit, že budeš delší dobu pryč', c: (S, p, k) => off(S) && HOUSE.test(k) && !/^guest/.test(k) && !S.byt.hit && S.t > 200 && !(S.byt.nb > S.t), a: (S, p, k) => T.rel(S, k) >= 48 ? '„Dejte mi vědět před odchodem, budu se tam stavovat. Prázdné dveře si zloději obhlížejí jako první.“' : '„Tak to radši zamkněte na dva západy. Já vám nic neslíbím, sotva se známe.“', f: S => { S.flags.kByt = 1; } },
+  { k: 'hit', w: 9, q: 'Povědět, že ti vykradli byt', c: S => off(S) && S.byt.hit > 0, a: ['„To je mi moc líto. Potřebujete něco? Aspoň deku?“ Je vidět, že to myslí vážně.', '„Vzali i kytku? Ne? Tak ještě není nejhůř.“ Pak zvážní. „Prkno na dveře seženete u kontejnerů.“', '„Já to věděl[a]. Teď půjdou po dalších. Musíme se domluvit na hlídání.“', '„Prkno, hřebíky, zámek. Pak teprve nadávat.“'], f: (S, p, k) => { mind(S, 6); trust(S, 1); bump(S, k, 4); } },
+  { k: 'lek', w: 8, q: 'Zeptat se, kde sehnat léky', c: S => off(S) && S.mam.rx && !has(S, 'prasky') && S.mam.med < 5, a: (S, p, k) => k === 'p5/0' ? '„U mě. Jen mi ukažte tu krabičku.“' : '„Lenka Pokorná je lékárnice, chodí tu často kolem domu. A hasiči na kontaktním místě umí léky objednat přes vysílačku z nemocnice.“', f: S => { S.flags.kRx = 1; } },
+  { k: 'benz', w: 6, q: 'Zeptat se, kde se dá natankovat', c: S => off(S) && S.t > 240 && !S.flags.kPump, a: (S, p, k) => k === 'standa' ? '„Tady, když běží centrála. Od deseti do čtyř, deset litrů na auto a jen hotově.“' : ['„Pumpa U Křížku na výpadovce. Jede na centrálu, od deseti do čtyř. Vezměte si drobné, karty neberou.“', '„U Křížku. Fronta jak na banány, ale Standa je spravedlivý: deset litrů a další.“', '„U Křížku prý dávají deset litrů na auto. Jeďte brzy, v podzemní nádrži toho moc nezbylo.“', '„Křížek. Deset až šestnáct. Hotově.“'], f: S => { S.flags.kPump = 1; K.note(S, 'Pumpa U Křížku tankuje na centrálu od 10 do 16 hodin, 10 litrů na auto, jen hotově.'); } },
+  { k: 'voda', w: 6, r: 1, q: 'Zeptat se, kde je teď voda', c: S => off(S) && S.t > S.p.tanker - 60 && S.w.bottles + S.w.pot < 6, a: S => K.tankerHere(S) ? '„Cisterna zrovna stojí na parkovišti. Vezměte kbelík i láhve, fronta je teď krátká.“' : '„Cisterna jezdí na parkoviště od půl osmé do sedmi. V noci nejede. Kdo má auto, naplní si kanystr u ruční pumpy v Dolní Lhotce, ta proud nepotřebuje.“' },
+  { k: 'teplo', w: 5, q: 'Zeptat se, jak drží doma teplo', c: S => off(S) && S.t > 500, a: (S, p, k) => job(k) === 'hasic' ? '„Hlavně nic nepalte uvnitř. Gril, zahradní kamna ani hořák v bytě. Oxid uhelnatý nemá barvu ani pach a my už jen otvíráme dveře.“' : ['„Všichni v jedné místnosti, deka přes dveře a teplá láhev k nohám. A večer si zpíváme.“', '„Nosím na sobě celou skříň. Módně je to katastrofa, tepelně zázrak.“', '„Spíme oblečení. Bojím se, aby nezamrzla voda v trubkách, tak jsme ji vypustili.“', '„Jedna místnost. Koberce na okna. Čepice i v posteli.“'], f: S => { S.flags.kHeat = 1; } },
+  { k: 'bezp', w: 4, r: 1, q: 'Zeptat se, jestli je tu bezpečno', c: S => off(S) && S.t > 900, a: S => S.fear > 55 ? '„V noci bych nechodil(a) nikam. Včera zase vypáčili dva prázdné byty. Kdo je doma, k tomu nejdou.“' : S.flags.watch || S.locked ? '„Od té doby, co se hlídá vchod, spím líp. Cizí to zkusí jednou a jdou jinam.“' : '„Zatím ano. Ale prázdný byt a auto s taškou na sedadle, to je pozvánka.“' },
+  { k: 'spoj', w: 5, q: 'Zeptat se, jak se domluvit bez telefonu', c: S => off(S) && S.t > 300 && !S.mam.radio && !has(S, 'vysil'), a: ['„Hasiči předávají vzkazy. A v hobbymarketu mívali vysílačky v páru, ty síť nepotřebují.“', '„Křičet. Nebo si kupte v hobbymarketu vysílačky, dokud tam nějaké jsou.“', '„Přes hasiče, ale trvá to den. S vysílačkami z hobbymarketu by to šlo hned.“', '„Vysílačky. Hobbymarket. Dva kilometry dosah.“'], f: S => { S.flags.kRadio = 1; } },
+  { k: 'kdy', w: 3, r: 1, q: 'Zeptat se, kdy to podle nich naskočí', c: S => off(S) && S.t > 60, a: (S, p, k) => job(k) === 'elek' || job(k) === 'stroj' ? '„Elektrárnu nenastartujete klíčkem jako auto. Rozjíždí se po ostrovech a to trvá dny. Týden bych se nedivil.“' : ['„Nevím. Ale každý večer si říkám, že jsme zase o den blíž.“', '„Zítra. To říkám každý den a jednou budu mít pravdu.“', '„Co když vůbec? Ne, takhle nesmím mluvit. Promiňte.“', '„Až to naskočí.“'] },
+  { k: 'cesta', w: 4, q: 'Zeptat se na cesty', c: (S, p, k) => off(S) && (car(S) || job(k) === 'ridic' || root.Objev.next(S)) && S.t > 60, f: S => { if (S.tip) { S.tip = 0; root.Objev.tip(S); } }, a: (S, p, k) => { const t = !KID.test(k) && root.Objev.next(S); if (t) { S.tip = 1; return t.x; } return job(k) === 'ridic' ? '„Semafory nejedou, platí pravá ruka. Závory u trati jsou dole, tak koukejte na obě strany, vlak ještě může dojíždět.“' : ['„Říkali, že venkovní silnice nikdo neposypal. Jeďte pomalu a nechte si místo.“', '„Klouže to tak, že chodník předjíždí auta.“', '„Včera tam někdo skončil v příkopě. Máte v autě deku? Bez deky nejezděte.“', '„Led. Pomalu. Pravá ruka.“']; } },
+  { k: 'pers', w: 5, q: 'Zeptat se na něco osobního', c: (S, p, k) => T.rel(S, k) >= 46 && !KID.test(k), a: (S, p, k) => PERS[hash(k + 'z') % PERS.length], f: (S, p, k) => { mind(S, 6); bump(S, k, 6); S.tk.deep = (S.tk.deep || 0) + 1; } },
+  { k: 'nese', w: 6, r: 1, q: 'Poprosit o pomoc s nákladem', c: (S, p, k) => S.big && S.place !== 'flat' && !KID.test(k) && k !== 'vlasta' && k !== 'mama' && !(S.tk.help > S.t), a: (S, p, k) => T.rel(S, k) >= 38 ? '„Jasně, vezmu to z druhé strany.“ Náklad je najednou o polovinu lehčí.' : '„Rád(a) bych, ale mám svého dost.“', f: (S, p, k) => { if (T.rel(S, k) >= 38) { S.tk.help = S.t + 60; K.use(S, 'helper', 1); bump(S, k, 2); } } }
+];
+const PERS = ['„Měl(a) jsem jet zítra poprvé v životě k moři. Kufr stojí v předsíni. Teď v něm máme konzervy.“', '„S bratrem jsme spolu nemluvili tři roky. Včera přišel pěšky přes celé město, jestli něco nepotřebuju.“', '„Potají píšu básničky. Teď je čtu na schodech a lidi se nesmějou. Teda smějou, ale tam, kde mají.“', '„Rozvádíme se. Tedy rozváděli jsme se. Když je v bytě pět stupňů, člověk si ledacos rozmyslí.“', '„Bojím se tmy. Celý život. A teď zjišťuju, že nejvíc jsem se bál(a) toho, že to někdo pozná.“', '„Doma mám po dědovi housle. Nehraju, ale ladím je každý večer. Uklidňuje mě to.“', '„Přišel(a) jsem v létě o práci a nikomu jsem to neřekl(a). Tady se na to poprvé nikdo neptá.“', '„Moje dcera studuje v Brně. Nevím o ní pátý den. Vždycky říkala, ať se nebojím, tak se snažím.“', '„Kdysi jsem vyhrál(a) krajskou soutěž v pečení. Od té doby jsem nepekl(a). Až to půjde, upeču pro celý dům.“', '„Naučil(a) jsem se tu za týden víc jmen než za deset let. A to jsem si myslel(a), že nemám rád[a] lidi.“'];
+
+/* ---------- na co se zeptají oni tebe ----------
+   x: otázka, c: kdy, o: [odpověď, reakce, vztah, následek] */
+const water = S => S.w.bottles + S.w.pot + (S.w.tub || 0), food = S => ['cans', 'jars', 'bread', 'pasta', 'rice', 'potato', 'meal'].reduce((n, k) => n + (S.inv[k] || 0), 0);
+const ASK = [
+  { k: 'zas', c: (S, p, k) => S.t > 400 && !HOUSE.test(k), x: '„A co vy? Máte toho doma dost?“', o: [
+    ['Zásob mám na měsíc', () => '„Vážně? Tak to se máte.“ Ohlédne se, jestli to neslyšel ještě někdo.', 2, S => { S.tk.brag++; S.flags.brag = 1; K.risk(S, 'brag' + S.tk.brag, 'Cizím lidem jsi vyprávěl(a), jaké máš doma zásoby.', 3); }],
+    ['Tak akorát na pár dní, jako každý', () => '„To asi všichni. Držte se.“', 3, S => { S.st.disc = (S.st.disc || 0) + 1; }], ['Proč se ptáte?', () => '„Jen tak. Nic jsem tím nemyslel(a).“', -4]] },
+  { k: 'prazd', c: (S, p, k) => S.t > 500 && !HOUSE.test(k) && S.place === 'outside', x: '„A nebojíte se nechat byt prázdný, když jste takhle venku?“', o: [
+    ['Nikdo tam není, snad se nic nestane', () => '„No, já bych to nahlas neříkal(a).“ Má pravdu.', 1, S => { S.tk.empty = S.t + 900; }],
+    ['Soused mi ho hlídá', S => S.byt.nb > S.t || MA.guard(S) ? '„To máte dobře zařízené.“ A je to dokonce pravda.' : '„To máte dobře zařízené.“ Není to pravda, ale zní to dobře.', 2, S => { S.st.disc = (S.st.disc || 0) + 1; }], ['To vás nemusí zajímat', () => '„Jen jsem se staral(a).“', -6]] },
+  { k: 'voda', c: S => S.t > 300, x: '„Vodu máte?“', o: [
+    ['Ano, díky', S => water(S) < 2 ? '„Tak dobře.“ Oba víte, že to nezní přesvědčivě.' : '„Výborně, o starost míň.“', 1], ['Skoro žádnou', (S, p) => p.w ? '„Zkuste cisternu, já už teď taky nemám.“' : '„Tady, vezměte si půllitr. Ale zítra zajděte k cisterně, ano?“', 5, (S, p) => { if (!p.w) { p.w = 1; S.w.bottles += .5; S.carry.bottles = true; K.sfx(S, 'take'); if (water(S) > 8) { mind(S, -5); K.note(S, 'Vzal(a) sis vodu od člověka, který jí má míň než ty.'); } } }]] },
+  { k: 'boj', c: S => S.t > 700, x: '„Můžu se na něco zeptat? Bojíte se?“', o: [
+    ['Ano, trochu', () => '„Já taky. Líp se to nese, když to člověk řekne nahlas.“', 7, S => { mind(S, 6); S.fear = Math.max(0, S.fear - 1); }], ['Ne, zvládneme to', () => '„Kéž bych měl(a) vaši jistotu.“', 3, S => { trust(S, 1); }], ['Radši na to nemyslím', () => '„Taky způsob.“', 1]] },
+  { k: 'sam', c: (S, p) => S.t > 200 && !p.mum && S.mam.at === 'home', x: '„Máte někoho, kdo je teď úplně sám?“', o: [
+    ['Mámu, na vesnici', () => '„Tak běžte za ní. Nebo aspoň pošlete vzkaz po hasičích.“', 6, (S, p) => { p.mum = Math.max(1, S.t); p.a.mum = 1; mind(S, 3); }], ['Paní Horákovou od vedle', S => S.vlasta.st === 'home' ? '„Kyslík na baterku? Řekněte to hasičům, hned.“' : '„Slyšel(a) jsem. Dobře že jste u ní zaklepal(a).“', 5], ['Nevím o nikom', () => '„Zkuste u vás v domě zaklepat. Vždycky se někdo najde.“', 0]] },
+  { k: 'prvni', c: S => S.t > 2600, x: '„Co uděláte jako první, až to naskočí?“', o: [
+    ['Horkou sprchu', () => '„Půl hodiny. Minimálně. A pustím si k tomu rádio.“', 3, S => mind(S, 4)], ['Zavolám mámě', () => '„To je hezké. Já nejdřív dceři.“', 5, S => mind(S, 4)], ['Nechám velké spotřebiče vypnuté', () => '„Proč?“ Vysvětlíš, že když všichni zapnou všechno najednou, síť může spadnout znovu. „To mě nenapadlo. Řeknu to doma.“', 5, S => { K.use(S, 'peak', 1); trust(S, 2); }]] },
+  { k: 'umi', c: S => S.t > 1500, x: '„A co vlastně umíte? Teď se hodí každý.“', o: [
+    ['Opravit, co se rozbije', () => '„Tak to budete mít co dělat. Povím o vás ostatním.“', 5, S => trust(S, 2)], ['Naslouchat lidem', () => '„To teď potřebujeme skoro víc než vodu.“', 5, S => { mind(S, 4); trust(S, 1); }], ['Nic zvláštního', () => '„To říká každý, dokud nemusí. Vždyť tu stojíte a pomáháte.“', 3, S => mind(S, 3)]] }
+];
+
+/* ---------- sliby: co by se jim hodilo přivézt ---------- */
+const WISH = ['bread', 'candles', 'batteries', 'coffee', 'apple', 'potato', 'gas', 'vodap'], wish = k => WISH[hash(k + 'w') % WISH.length], nm = id => IT[id] ? IT[id].h : id;
+const GIFT = [['jars', 1], ['choco', 2], ['gloves', 1], ['candles', 2], ['cans', 2], ['cigs', 1]];
+
+/* ---------- pozdrav podle toho, co vidí a co si pamatují ---------- */
+function greet(S, k, p, m) {
+  const t = tem(k), h = K.hour(S), r = T.rel(S, k), g = a => Array.isArray(a) ? a[t] : a; if (KID.test(k) || k === 'mama' || k === 'guest' || k === 'denis') return '';
+  if (p.prom && p.prom.late && !p.prom.said) { p.prom.said = 1; return g(['„Čekal(a) jsem na to, co jste slíbil(a). Nic se neděje, jen mě to trochu mrzelo.“', '„Á, slibotechna! Tak kde to máte?“', '„Myslel(a) jsem, že se vám něco stalo. Slíbil(a) jste přece, že přijdete.“', '„Slíbil(a) jste něco.“']); }
+  if (S.back || S.t < 0) return '';
+  if (S.big && !p.a.gB && S.big.id !== 'polena') { p.a.gB = 1; return g(['„Počkejte, podržím vám dveře. To se s tím taháte sám(a)?“', '„Stěhujete se? Vybral(a) jste si na to krásný týden.“', '„Opatrně, ať si nestrhnete záda. Teď vás nemá kdo odvézt.“', '„To je těžké. Zvedejte z kolen.“']); }
+  if (S.P.warm < 28) return g(['„Vždyť se celý(á) klepete. Pojďte se aspoň na chvíli schovat.“', '„Máte rty jako borůvka. Sluší vám to, ale běžte se ohřát.“', '„Třesete se. To není dobré, hned se oblečte.“', '„Jste promrzlý(á). Domů.“']);
+  if (S.mes && root.Mesic) { const z = root.Mesic.pozdrav(S, k, p); if (z) return g(z); }
+  if (p.mum && S.mam.seen && p.gm !== K.day(S) && S.mam.at === 'home') { p.gm = K.day(S); return g(['„Tak co maminka? Myslel(a) jsem na ni celou noc.“', '„Jak se má paní maminka? Už vám vynadala, že nenosíte čepici?“', '„A máma? Má čím topit? Venku zase přituhlo.“', '„Co máma?“']); }
+  if (HOUSE.test(k) && S.byt.hit && !p.a.gh) { p.a.gh = 1; return g(['„Slyšel(a) jsem o vašem bytě. To mě moc mrzí. Kdybyste něco potřeboval(a), klepejte.“', '„Tak vás poctili návštěvou. Já u dveří spím s pánví.“', '„To s vaším bytem je hrůza. Celou noc jsem poslouchal(a) každé vrznutí.“', '„Vím o tom bytě. Opravte dveře, pomůžu.“']); }
+  if (h > 21.5 || h < 5) return g(['„Takhle pozdě venku? Dávejte na sebe pozor.“', '„Taky nemůžete spát? Já počítám hvězdy, konečně jsou vidět.“', '„Kdo je? Aha, to jste vy. V noci mě každý krok vyleká.“', '„Pozdě. Co se děje?“']);
+  if (S.deeds.length >= 4 && !p.a.gd) { p.a.gd = 1; return g(['„O vás se tu povídá samé dobré. Jsem rád(a), že bydlíme blízko.“', '„Místní hrdina! Podepíšete se mi na kbelík?“', '„Kdyby nebylo vás, nevím, jak by to tu vypadalo.“', '„Slyšel(a) jsem, že pomáháte. Dobře.“']); }
+  if (p.n > 1 && r >= 46) return g(['„No konečně! Zrovna jsem si říkal(a), jestli se ukážete.“', '„Zase vy? Tak pojďte, dneska vstupné neplatíte.“', '„To jsem rád(a), že jste v pořádku.“', '„Zdravím.“ A usměje se, což nedělá často.']);
+  if (p.n > 0 && K.outTemp(S) < -9) return g(['„Dneska to štípe do tváří, viďte?“', '„Mrzne, až praští. Ještě že máme ty topné děti.“', '„Tolik pod nulou. Jak dlouho tohle může trvat?“', '„Zima.“']); return '';
+}
+T.open = (S, id, m) => { const k = m && m.key; if (!k || !S.tk) return; const p = P(S, k), c = S.tk.cur; if (c && c.k === k && S.t - c.t < 4) return; if (S.ppl && S.ppl[k]) S.ppl[k].x = ''; S.tk.cur = { k, id, x: '', n: 0, t: S.t, ask: null, used: {} }; const chat = !/^walk/.test(id) || (S.folk[+id.slice(5)] || {}).k === 'chat'; S.tk.cur.x = chat ? greet(S, k, p, m) : ''; p.n++; S.tk.n++; };
+T.close = S => { if (S.tk) S.tk.cur = null; };
+
+/* ---------- složení nabídky ---------- */
+function answer(S, q, p, k) { const a = typeof q.a === 'function' ? q.a(S, p, k) : q.a; return Array.isArray(a) ? a[tem(k)] : a; }
+const stats = (S, p) => { if (p.dd !== K.day(S)) { p.dd = K.day(S); p.day = {}; } return p.day; };
+T.wrap = (S, id, m) => {
+  if (!m || !m.title || !S.tk) return m; const k = m.person ? m.who : T.key(S, id, m); if (!k) return m; const p = P(S, k), i = m.title.indexOf(', '), pro = PRO[k];
+  m.person = 1; m.key = k; if (pro) { m.name = pro[0]; m.job = m.job || pro[1]; } else { m.name = i > 0 ? m.title.slice(0, i) : m.title; m.job = m.job || (i > 0 ? m.title.slice(i + 2) : ''); } m.rel = T.rel(S, k); m.kid = KID.test(k); m.tem = tem(k);
+  const c = S.tk.cur && S.tk.cur.k === k ? S.tk.cur : null; if (!m.opts.length && k !== 'mama') return m; const guarded = /^Schovat|^Omluvit se za to/.test((m.opts[0] || {}).l || ''); if (guarded) return m;
+  for (const o of m.opts) { const f = o.fn; if (!f) continue; o.fn = () => { if (c) { c.x = ''; c.n++; c.t = S.t; } f(); }; }
+  if (c && c.x) m.text = c.x; const say = x => { if (c) { c.x = x; c.n++; c.t = S.t; } else K.say(S, x); };
+  if (/^walk:/.test(id) && (S.folk[+id.slice(5)] || {}).k !== 'chat') return m;
+  if (/^(mama|guest|denis|standa)$/.test(k) && k !== 'standa') return m;
+  if (k === 'fire2' ? false : m.opts.length > 7) return m;
+  if (off(S) && HOUSE.test(k) && /^(kucera|martin|vlasta|tereza)$/.test(k) && id !== 'flatDoor') MA.watch(S, m, T.rel(S, k), { kucera: 'Kučera', martin: 'Martin', vlasta: 'Paní Horáková', tereza: 'Tereza' }[k]);
+  if (k === 'p5/0') { MA.rx(S, m, 'lenka'); FA().rx(S, m, 'lenka'); } if (k === 'tereza') { MA.rx(S, m, 'tereza'); FA().rx(S, m, 'tereza'); }
+  if (id === 'flatDoor' || KID.test(k)) return m;
+  /* otázka od nich má přednost: odpovídáš ty */
+  if (c && c.ask) { const A = ASK.find(q => q.k === c.ask); m.text = (c.x && c.x !== A.x ? c.x + ' ' : '') + A.x; m.opts = A.o.map(a => K.o(a[0], () => { const x = a[1](S, p); c.ask = null; bump(S, k, a[2] * 1.4); if (a[3]) a[3](S, p); S.tk.back++; mind(S, a[2] > 0 ? 1.5 : 0); say(x); })); m.opts.push(K.o('Neodpovědět', () => { c.ask = null; say('Chvíli je ticho.'); })); m.ask = 1; return m; }
+  const dn = stats(S, p), room = Math.max(1, Math.min(3, 8 - m.opts.length)), top = [], L = TOP.filter(q => !(q.r ? dn[q.k] : p.a[q.k]) && q.c(S, p, k)).sort((a, b) => b.w - a.w || hash(k + a.k) - hash(k + b.k)).slice(0, room);
+  if (p.prom && !p.prom.done && has(S, p.prom.id)) m.opts.unshift(K.o('Předat slíbené: ' + nm(p.prom.id), () => { const q = p.prom, g = GIFT[hash(k + 'g') % GIFT.length]; q.done = 1; S.tk.kept++; M.take(S, q.id); bump(S, k, 22); trust(S, 4); mind(S, 8); M.put(S, g[0], g[1]); K.use(S, 'slib', 1); K.sfx(S, 'coin'); K.deed(S, 'pr' + k, 'Dodržel(a) jsi slib: ' + m.name + '.', 5); say('„Vy jste na to nezapomněl(a)!“ Na oplátku dostáváš: ' + nm(g[0]) + (g[1] > 1 ? ' (' + g[1] + ')' : '') + '.'); }));
+  for (const q of L) top.push(Object.assign(K.o(q.q, () => { (q.r ? dn : p.a)[q.k] = 1; const x = answer(S, q, p, k); if (q.f) q.f(S, p, k); bump(S, k, 1.5); trust(S, .3); say(x); if (c && c.n >= 2 && !dn.ask) { const A = ASK.filter(a => !p.a['A' + a.k] && a.c(S, p, k)).sort((a, b) => hash(k + a.k) - hash(k + b.k))[0]; if (A) { dn.ask = 1; p.a['A' + A.k] = 1; c.ask = A.k; } } }), { top: 1 }));
+  if (off(S) && !p.prom && p.n > 0 && S.t > 400 && m.opts.length + top.length < 8 && !/^(fire2|standa|zdenav|tuan)$/.test(k) && T.rel(S, k) >= 30 && !has(S, wish(k))) top.push(Object.assign(K.o('Nabídnout, že něco přivezeš', () => { p.prom = { id: wish(k), t: S.t + 2160 }; bump(S, k, 4); say('„To byste udělal(a)? Nejvíc by se hodilo: ' + nm(p.prom.id) + '. Ale jen když pojedete kolem.“'); K.note(S, m.name + ' čeká, že přivezeš: ' + nm(p.prom.id) + '.'); }), { top: 1 }));
+  if (/^(who|walk):/.test(id)) m.opts.unshift(...top); else m.opts.push(...top);
+  const by = m.opts.findIndex(o => /^Rozloučit se/.test(o.l)); if (by >= 0) m.opts.push(m.opts.splice(by, 1)[0]);
+  if (!m.opts.some(o => /^(Rozloučit se|Nechat jít)/.test(o.l))) m.opts.push(K.o('Rozloučit se', () => { S.out.push({ k: 'close' }); }));
+  return m;
+};
+T.minute = (S, dt, env) => {
+  if (S.tk.help > S.t && S.big && env.moving) S.P.energy = cl(S.P.energy + dt * .02, 0, 100);
+  for (const k in S.tk.p) { const q = S.tk.p[k].prom; if (q && !q.done && !q.late && S.t > q.t) { q.late = 1; bump(S, k, -12); trust(S, -1); } }
+};
+/* co jsi komu vyslepičil(a), zvyšuje riziko pro prázdný byt */
+T.loose = S => !S.tk ? 1 : 1 + Math.min(.6, S.tk.brag * .25) + (S.tk.empty > S.t ? .5 : 0);
+T.ACH = [
+  { id: 'tk10', p: 20, h: 'Dobrý posluchač', x: 'Popovídej si s patnácti různými lidmi.', c: S => !!S.tk && Object.keys(S.tk.p).length >= 15 }, { id: 'tkp', p: 30, h: 'Slovo platí', x: 'Dodrž tři sliby, že něco přivezeš.', c: S => !!S.tk && S.tk.kept >= 3 },
+  { id: 'tkd', p: 25, h: 'Pod povrchem', x: 'Ať se ti čtyři lidé svěří s něčím osobním.', c: S => !!S.tk && (S.tk.deep || 0) >= 4 }, { id: 'tks', p: 20, h: 'Mlčeti zlato', x: 'Třikrát neprozraď cizím, co máš doma.', c: S => (S.st.disc || 0) >= 3 && !(S.tk && S.tk.brag) }
+];
+const it = (h, g, w, r) => ({ h, g: typeof g === 'string' ? () => g : g, w: () => w, r });
+T.ITEMS = { slib: it('Dodržené sliby', v => n0(v) + ' lidem jsi přivezl(a), co jsi slíbil(a).', 10, 'Když jedeš nakoupit, zeptej se sousedů, co přivézt. Jedna cesta místo pěti.'), helper: it('Pomoc s nákladem', 'Ve dvou se nosí poloviční váha.', 5, 'Říct si o pomoc není ostuda. Většina lidí ráda pomůže, když ví s čím.'), peak: it('Rada o špičce', 'Dům po návratu proudu nezapnul všechno najednou.', 6, 'Po obnovení dodávky nech velké spotřebiče chvíli vypnuté.') };
+T.TOP = TOP; T.ASK = ASK; T.tem = tem; T.hash = hash; T.HOUSE = HOUSE;
+root.Talk = T; if (typeof module !== 'undefined') module.exports = T;
+})(typeof window !== 'undefined' ? window : globalThis);

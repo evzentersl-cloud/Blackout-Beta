@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blackout: Sixth Floor</title>
+<meta name="claude:search" content="Blackout: Sixth Floor, a first-person power outage simulator set in a Czech apartment block. Survive a week or a whole month without electricity: find light, store water, plan the daily rota with neighbours, queue for army rations, live by a two-hour power schedule and avoid needless risk. A whole building of neighbours you can visit, voiced characters in English and Czech, radio and TV broadcasts, cars with real driving physics, shops, a village with your mother, family choices and a personal evaluation at the end. Played with keyboard and mouse on a computer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="pismo.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="levo"><ul id="goals"></ul><ul id="piny"></ul></div><div id="clock"></div><div id="bars"></div><div id="carry"></div>
+  <div id="dot"></div><p id="carhud" hidden></p><p id="carkeys" hidden></p>
+<div id="pow" hidden><i></i></div><div id="prompt" hidden></div><p id="ne" role="status"></p><div id="feed" role="status"></div><div id="rad" data-keep hidden><b></b><p></p></div><div id="dul" role="alert"></div><div id="tel" role="status"></div><div id="chap"></div><div id="hlasy" role="status"><div id="rec"></div><p id="mys"></p></div><div id="znacky"></div><div id="blink"></div><div id="opona" hidden><p>Načítám…</p></div>
+  <div id="map" hidden><canvas id="mapc"></canvas><aside><h2 id="maph">Mapa okolí</h2><ol id="mapl"></ol><p id="mapp" data-keep></p><p>1 až 9 vybere cíl, kolečko přibližuje, klik ukáže kurzor, M zavře</p></aside></div><div id="mini" hidden><canvas id="minic" width="340" height="340"></canvas><p id="minit" data-keep></p></div><div id="ff" hidden></div><div id="menu" hidden></div><div id="talk" hidden></div>
+</div>
+<main id="title">
+  <div>
+    <h1>Blackout</h1>
+    <p class="lead">Šesté patro paneláku, leden, minus čtyři. V 17:42 vypadne proud a vrátí se až za týden, nebo až za měsíc. To si vybereš. Sám ani sama to nezvládneš. Dej dohromady dům, postarej se o mámu na vesnici, nenechávej svůj byt dlouho prázdný a zjisti, co by ti doma chybělo.</p>
+    <p class="btns"><button id="cont" class="big" hidden>Pokračovat</button><button id="play" class="big" disabled>Nová hra</button><button id="drive" class="big" disabled>Volná jízda</button><button id="zkous" disabled>Zkouška výkonu</button><button id="navod">Návod pro testery</button><button id="winzip" hidden>Stáhnout hru pro Windows</button></p>
+    <p id="winnote" role="status" hidden></p>
+    <section id="upd" hidden></section>
+    <div id="load"><p>Načítám data hry…</p><progress id="lbar" max="76" value="1"></progress></div>
+    <div id="keys"></div>
+    <p id="langs"></p>
+    <p class="fine">Pro počítač s klávesnicí a myší. Hra se ukládá sama do tohoto počítače.</p>
+  </div>
+</main>
+<div id="panel" hidden></div>
+<div id="cekani" role="status" hidden><p>Dokončuji načítání…</p><progress id="cbar" max="1" value="0"></progress></div>
+<p id="nogl" hidden>Hra potřebuje 3D grafiku (WebGL), kterou tenhle prohlížeč nemá zapnutou. Zkus Chrome, Edge nebo Firefox se zapnutou hardwarovou akcelerací.</p>
+<script src="verze.js"></script>
+<script src="otisky.js"></script>
+<script>
+/* skripty hry v pořadí, ve kterém se spouští; adresa končící #aktualizace-14 ukáže jen stažení změn a hru nenačítá */
+window.HRA = `
+  lang three.min mereni svit gfx stiny svetlo dopredu mista street more week zbozi trh pumpa mama zavej vlak objev rozhovor krivdy udalosti rodina osudy dole sousede vys_data vysilani bozena mesic mesic_deje mesic_hovory mesic_ui sim prvni
+  nature assets people3d ruce baleni items cars lod things zvuk hl_seznam hlas prijimac music club fyzika drive autozvuk udaje car ridic kufr kamera stopy vir snih studio tv props life interier pudorysy vykladni prodejny skola mesic3d bozena3d mama3d rodina3d vlak3d
+  les mapa mapka dum schody vybava prizemi mistnosti sklep zarizeni byty domacnosti zvlastni provoz sousede3d world ikony zpravy zacatek tester hlaseni game`.trim().split(/\s+/);
+/* velká data v souborech d_<jméno>.json (vyrábí tools/balik.cjs): START musí být před spuštěním skriptů, POTOM se dotáhne, když už hra běží, zbytek (obchody, sousedé, televize) si řekne sám */
+window.START = 'items3d models textures2 textures hand3d tvare svetlo_data okoli_data auta_data people rodina_data cars3d'.split(' ');
+/* obrázky a tvary postav a aut, zvuky a obaly: stahují se, zatímco si hráč vybírá začátek hry; hrát se začne, až tu jsou */
+window.VEDLE = 'people_b rodina_data_b cars3d_b zvuk_data obaly'.split(' ');
+window.POTOM = 'lod_data vykladni_data regal_data zvuk_motor'.split(' ');
+{ const u = /^#aktualizace(?:-(\d+))?$/.exec(location.hash), web = !/Electron/.test(navigator.userAgent), OT = window.OTISKY || {}, $ = id => document.getElementById(id); window.UPD = web && u ? +(u[1] || 0) : null;
+  /* ---------- stažené soubory zůstanou v prohlížeči, příště se jen přečtou; klíč je jméno a otisk obsahu ---------- */
+  let db = null; const sklad = () => db || (db = new Promise(ok => { const t = setTimeout(() => ok(null), 1500), hotovo = v => { clearTimeout(t); ok(v); }; try { const q = indexedDB.open('blackout-data', 1); q.onupgradeneeded = () => q.result.createObjectStore('d'); q.onsuccess = () => hotovo(q.result); q.onerror = q.onblocked = () => hotovo(null); } catch (e) { hotovo(null); } }));
+  const pozadavek = (d, co, fn) => new Promise(ok => { try { const t = d.transaction('d', co), q = fn(t.objectStore('d')); if (co === 'readonly') { q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } else { t.oncomplete = () => ok(true); t.onerror = t.onabort = () => ok(false); } } catch (e) { ok(null); } });
+  const fronta = []; let pise = false; const uloz = async () => { if (pise) return; pise = true; const d = await sklad(); while (fronta.length) { const [k, b] = fronta.shift(); if (d && !await pozadavek(d, 'readwrite', s => s.put(b, k))) fronta.length = 0; } pise = false; };
+  const uklid = async () => { const d = await sklad(); if (!d) return; const je = new Set(Object.keys(OT).map(f => f + ':' + OT[f][0])), kl = await pozadavek(d, 'readonly', s => s.getAllKeys()); if (kl && kl.some(k => !je.has(k))) await pozadavek(d, 'readwrite', s => { for (const k of kl) if (!je.has(k)) s.delete(k); }); };
+  /* ---------- stažení souboru s opakováním; když vázne, je to na obrazovce poznat ---------- */
+  const stav = {}, zprava = (f, n) => { stav[f] = n; const v = Math.max(...Object.values(stav)); let p = $('nestaz'); if (p && p.v !== v) { p.remove(); p = null; } if (!v || p) return; p = document.createElement('p'); p.id = 'nestaz'; p.v = v; p.setAttribute('role', 'alert'); p.append(document.createTextNode(v > 1 ? 'Část dat hry se nestáhla. Zkontroluj připojení a načti stránku znovu.' : 'Stahování dat hry vázne. Zkouším to znovu.')); if (v > 1) { const b = document.createElement('button'); b.textContent = 'Načíst znovu'; b.onclick = () => location.reload(); p.append(b); } document.body.append(p); };
+  /* zápis pro testery: f = soubor, od = kdy začal, t = jak dlouho se četl, n = bajtů, z = z kolika, u = odkud, r = rozbalení */ window.CTENI = [];
+  window.SOUBOR = async (f, krok, tise) => {
+    const o = OT[f], k = web && o ? f + ':' + o[0] : null, C = { f, od: performance.now(), t: -1, n: 0, z: o ? o[1] : 0, u: web ? '' : 'disk', r: 0 }, cteno = b => { C.n = b.byteLength; C.t = performance.now() - C.od; return b; }; CTENI.push(C); if (k) { const d = await sklad(), b = d && await pozadavek(d, 'readonly', s => s.get(k)); if (b && b.byteLength === o[1]) { C.u = 'disk'; if (krok) krok(o[1], true); return cteno(b); } }
+    for (let i = 0; ; i++) try {
+      const r = await fetch(f); if (!r.ok) throw new Error(f + ' ' + r.status); let b; C.u = C.u || 'sit';
+      if (krok && r.body && o) { const c = r.body.getReader(), kusy = []; let n = 0; for (;;) { const { done, value } = await c.read(); if (done) break; kusy.push(value); n += value.length; C.n = n; krok(Math.min(n, o[1])); } b = new Uint8Array(n); n = 0; for (const x of kusy) { b.set(x, n); n += x.length; } b = b.buffer; } else b = await r.arrayBuffer();
+      if (k && b.byteLength === o[1]) { fronta.push([k, b]); setTimeout(uloz, 3000); } if (!tise) zprava(f, 0); return cteno(b);
+    } catch (e) { if (tise) throw e; zprava(f, i > 5 ? 2 : i > 1 ? 1 : 0); if (i > 5) throw e; await new Promise(q => setTimeout(q, Math.min(12, .5 * 1.8 ** i) * 1000)); }
+  };
+  /* ---------- rozbalení: tvary jsou přerovnané, aby se líp zabalily (funkce zpet je stejná jako v tools/balik.cjs) ---------- */
+  const zpet = (a, o, w, st) => {
+    const n = Math.floor(a.length / (w * st)), m = n * st; o.set(a.subarray(m * w), m * w); let k = 0;
+    for (let s = 0; s < st; s++) { let p = 0, q = s * w; const j = st * w; if (w === 1) for (let i = 0; i < n; i++, k++, q += j) o[q] = p = p + a[k] & 255; else if (w === 2) for (let i = 0; i < n; i++, k++, q += j) { const z = a[k] | a[k + m] << 8; p = p + (z >>> 1 ^ -(z & 1)) & 65535; o[q] = p; o[q + 1] = p >>> 8; } else for (let i = 0; i < n; i++, k++, q += j) { p = p + (a[k] | a[k + m] << 8 | a[k + m * 2] << 16 | a[k + m * 3] << 24) | 0; o[q] = p; o[q + 1] = p >>> 8; o[q + 2] = p >>> 16; o[q + 3] = p >>> 24; } }
+  };
+  window.BAJTY = s => { if (typeof s !== 'string') return s; if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const a = atob(s), u = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) u[i] = a.charCodeAt(i); return u; };
+  let nabidka, vedle; const poNabidce = new Promise(ok => { nabidka = ok; }), poVedle = new Promise(ok => { vedle = ok; });
+  const D = {}, Z = {}; window.DATA = (f, krok) => D[f] || (D[f] = (async () => {
+    if (!START.includes(f) && !VEDLE.includes(f)) await poVedle; /* obchody, sousedé a hudba neberou linku tomu, na co hráč čeká */
+    const B = await SOUBOR('d_' + f + '.json', krok); if (VEDLE.includes(f)) await poNabidce; /* rozbalování by zdrželo nabídku */
+    const C = CTENI.find(q => q.f === 'd_' + f + '.json' && q.t >= 0), t1 = performance.now(), J = JSON.parse(new TextDecoder().decode(B)), kl = Object.keys(J.d); if (J.t) Object.assign(window[J.k].T, J.t);
+    if (J.g) { const a = new Uint8Array(await new Response(new Blob([BAJTY(J.g)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); let at = 0; J.g = '';
+      for (const [cesta, ...q] of J.r) { let n = 0, p = 0; for (const x of q) n += x[0]; const o = new Uint8Array(n); for (const [l, w, st] of q) { const s = a.subarray(at, at + l), d = o.subarray(p, p + l); if (w) zpet(s, d, w, st); else d.set(s); at += l; p += l; } if (!cesta) Z[f] = o.buffer; else { let x = J.d[kl[0]]; for (let i = 0; i < cesta.length - 1; i++) x = x[cesta[i]]; x[cesta[cesta.length - 1]] = o; } } }
+    for (const k of kl) window[k] = window[k] && /^(TEXTURES|LODS)$/.test(k) ? f === 'textures' ? Object.assign(J.d[k], window[k]) /* lepší povrchy z textures2 mají přednost, ať se stáhnou dřív nebo později */ : Object.assign(window[k], J.d[k]) : J.d[k]; if (C) C.r = performance.now() - t1; return true;
+  })().catch(e => { delete D[f]; throw e; }));
+  /* velká data modelu si jednou vyzvedne ten, kdo je kreslí */ window.BIN = async f => { if (VEDLE.includes(f + '_b')) f += '_b'; await DATA(f); const b = Z[f]; delete Z[f]; return b; };
+  window.nacti = l => { for (const f of l) { const s = document.createElement('script'); s.src = f + '.js'; s.async = false; document.body.append(s); } };
+  /* ---------- pořadí: texty, data souběžně, skripty hry, nakonec to, co na začátku není vidět ---------- */
+  window.SPUST = async () => {
+    for (const f of HRA.slice(1)) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = f + '.js'; document.head.append(l); }
+    const N = {}, celkem = START.reduce((a, f) => a + (OT['d_' + f + '.json'] || [0, 1e6])[1], 0), bar = $('lbar'), txt = $('load') && $('load').firstElementChild, mb = n => Math.round(n / 1e6); let sit = false, minule = ''; if (bar) { bar.max = celkem; bar.value = 0; }
+    const krok = f => (n, ulozene) => { N[f] = n; if (!ulozene) sit = true; const s = Object.values(N).reduce((a, b) => a + b, 0); if (bar) bar.value = s; const t = sit && web ? `Stahuji data hry: ${mb(s)} z ${mb(celkem)} MB` : 'Načítám data hry…'; if (txt && t !== minule) txt.textContent = minule = t; };
+    await Promise.all(START.map(f => DATA(f, krok(f)))); nacti(HRA.slice(1)); uklid();
+    const V = window.POZADI = { n: 0, z: VEDLE.reduce((a, f) => a + (OT['d_' + f + '.json'] || [0, 1e6])[1], 0), web: false }, M = {}; Promise.all(VEDLE.map(f => DATA(f, (n, ulozene) => { M[f] = n; if (!ulozene) V.web = web; V.n = Object.values(M).reduce((a, b) => a + b, 0); }))).catch(() => {}).then(vedle);
+    const t = setInterval(() => { if (!window.__g) return; clearInterval(t); nabidka(); DATA('lod_data').then(() => { if (window.Lod && Lod.nove) Lod.nove(); }).catch(() => {}); DATA('zvuk_motor').then(() => { if (window.Zvuk && Zvuk.pridej) Zvuk.pridej(); }).catch(() => {}); for (const f of ['vykladni_data', 'regal_data']) DATA(f).catch(() => {}); }, 100);
+  };
+  nacti(['lang', 'navod', 'aktual'].concat(web ? 'zip' : [])); if (window.UPD === null) SPUST().catch(() => {}); }
+</script>
+</body>
+</html>
