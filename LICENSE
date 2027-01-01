@@ -1,0 +1,101 @@
+Blackout: Šesté patro (Blackout: Sixth Floor)
+Copyright (c) 2027 AvovokoI. Všechna práva vyhrazena. / All rights reserved.
+
+(English text below. If the two versions differ, the Czech one applies.)
+
+
+LICENCE PRO TESTERY
+
+Tohle není open source licence. Hra je zveřejněná, aby si ji testeři mohli
+zahrát, ne aby ji někdo převzal.
+
+1. Co smíš
+   Zdarma a pro vlastní potřebu hru hrát na webu autora, stáhnout ji,
+   nainstalovat na svoje počítače a stahovat její aktualizace. Autorovi smíš
+   posílat hlášení, záznamy a snímky ze hry.
+
+2. Co bez písemného souhlasu autora nesmíš
+   a) vydávat hru nebo její část za svou ani odstraňovat jméno autora
+      a údaje o licencích,
+   b) šířit ji dál, nahrávat ji jinam, prodávat, pronajímat nebo na ní
+      jinak vydělávat; kamarádovi pošli odkaz na stránku autora,
+   c) upravovat ji, překládat, vydávat upravené verze nebo její kód, příběh,
+      texty, postavy, obrázky, zvuky a název použít v jiném díle,
+   d) používat ji k trénování modelů umělé inteligence.
+
+3. Cizí části
+   Hra obsahuje modely, zvuky, písma a knihovny jiných autorů. Ty se řídí
+   vlastními licencemi a tahle licence nijak neomezuje práva, která ti dávají.
+   Seznam je v souboru CREDITS.md, texty licencí v souboru THIRD-PARTY.txt.
+
+4. Hlasy
+   Hlasy postav, rozhlasu a televize vytvořil počítač. Nepatří skutečným
+   lidem. Nesmíš je použít ke klamání, zesměšňování ani poškozování druhých.
+
+5. Připomínky
+   Když autorovi pošleš nápad nebo hlášení chyby, smí je ve hře zdarma použít.
+
+6. Zkušební verze bez záruky
+   Hra je rozpracovaná, může obsahovat chyby a autor ji může kdykoli změnit
+   nebo stáhnout. Poskytuje se tak, jak je. Rady ve hře jsou orientační
+   a nenahrazují pokyny záchranných složek. Autor za škody neodpovídá
+   v rozsahu, v jakém to zákon dovoluje vyloučit.
+
+7. Konec licence
+   Když podmínky porušíš, oprávnění končí a musíš všechny kopie hry smazat.
+
+Tahle licence neomezuje práva, která ti dává přímo zákon, ani právo
+uživatelů GitHubu zobrazit si veřejné úložiště a vytvořit jeho kopii
+(fork) uvnitř GitHubu podle podmínek GitHubu. Ani taková kopie ti nedává
+právo hru šířit jinde nebo ji vydávat za svou.
+
+
+LICENSE FOR TESTERS
+
+This is not an open source license. The game is published so that testers can
+play it, not so that anyone can take it over.
+
+1. You may
+   free of charge and for your own personal use play the game on the author's
+   website, download it, install it on your computers and download its
+   updates. You may send the author reports, recordings and screenshots.
+
+2. Without the author's written permission you may not
+   a) present the game or any part of it as your own, or remove the author's
+      name and the license notices,
+   b) redistribute it, upload it elsewhere, sell it, rent it or otherwise
+      profit from it; send your friends a link to the author's page,
+   c) modify or translate it, publish modified versions, or use its code,
+      story, texts, characters, pictures, sounds or title in another work,
+   d) use it to train artificial intelligence models.
+
+3. Third-party parts
+   The game contains models, sounds, fonts and libraries by other authors.
+   They stay under their own licenses, and nothing here limits the rights
+   those licenses give you. See CREDITS.md for the list and THIRD-PARTY.txt
+   for the license texts.
+
+4. Voices
+   The voices of characters, radio and TV are machine generated. They do not
+   belong to real people. You may not use them to deceive, disparage or harm
+   others.
+
+5. Feedback
+   If you send the author an idea or a bug report, the author may use it in
+   the game free of charge.
+
+6. Test version, no warranty
+   The game is unfinished, may contain errors, and the author may change or
+   withdraw it at any time. It is provided as is. Advice in the game is for
+   guidance only and does not replace instructions from emergency services.
+   The author is not liable for damages to the extent the law allows liability
+   to be excluded.
+
+7. Termination
+   If you break these terms, your permission ends and you must delete all
+   copies of the game.
+
+This license does not limit rights the law gives you directly, nor the right
+of GitHub users to view a public repository and fork it within GitHub under
+GitHub's terms. Such a fork gives you no right to distribute the game
+elsewhere or to present it as your own.
